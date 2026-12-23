@@ -10,7 +10,7 @@ Görüntü, doku, model, müzik ve ses kodla üretildi. Hazır ya da üretilmiş
 
 ## Hemen aç
 
-[index.html](index.html) (Türkçe) ya da [index-en.html](index-en.html) (İngilizce) dosyasını indir, Chrome'da aç. Her biri yaklaşık 27 MB, internet gerekmez.
+[index.html](index.html) (Türkçe), [index-en.html](index-en.html) (İngilizce) ya da [index-zhcn.html](index-zhcn.html) (Çince) dosyasını indir, Chrome'da aç. Her biri yaklaşık 27 MB, internet gerekmez.
 
 | Tuş | Ne yapar |
 |---|---|
@@ -27,6 +27,7 @@ Görüntü, doku, model, müzik ve ses kodla üretildi. Hazır ya da üretilmiş
 npm ci
 node yap.mjs            # index.html
 node yap.mjs --dil en   # index-en.html
+node yap.mjs --dil zhcn # index-zhcn.html
 ```
 
 ## Klasörler
@@ -40,6 +41,8 @@ node yap.mjs --dil en   # index-en.html
 | `kontrol/` | Önizleme, sınama ve film kaydı |
 
 Zaman çizelgesi `src/cekirdek/plan.js`, ekrandaki sözler `src/cekirdek/yazilar.js`, İngilizceleri `src/cekirdek/ingilizce.js` içinde.
+Çincesi `src/cekirdek/cince.js` içinde; tek çizgi el yazısı glifleri `src/yazi/zh-harfler.json`
+(kaynak: LXGW WenKai, `python3 kontrol/zh-harfler.py` ile yeniden üretilir).
 
 ## Film ve ses
 

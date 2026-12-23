@@ -1,6 +1,6 @@
 # Üçüncü taraf yazılım
 
-`index.html` ve `index-en.html` içinde [three.js](https://threejs.org) gömülüdür. Lisansı:
+`index.html`, `index-en.html` ve `index-zhcn.html` içinde [three.js](https://threejs.org) gömülüdür. Lisansı:
 
 ```text
 The MIT License
@@ -25,3 +25,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+`index-zhcn.html` içindeki Çince tek çizgi el yazısı glifleri (`src/yazi/zh-harfler.json`),
+[LXGW WenKai](https://github.com/lxgw/LxgwWenKai) yazı tipinin glif görüntülerinden iskelet çıkarılarak üretilmiştir.
+SIL Open Font License 1.1 altındadır; metni [OFL-LXGWWenKai.txt](OFL-LXGWWenKai.txt) içindedir.
