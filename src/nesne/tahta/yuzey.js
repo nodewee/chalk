@@ -9,6 +9,7 @@ import { MERKEZ, desenGLSL } from '../../cekirdek/desen.js';
 import { Vuruslar } from './vurus.js';
 import { DIL } from '../../cekirdek/dil.js';
 import { DERS_EN } from '../../cekirdek/ingilizce.js';
+import { DERS_ZH } from '../../cekirdek/cince.js';
 export const TOZ_EN = 0.36;
 const W = TAHTA.x1 - TAHTA.x0, H = TAHTA.y1 - TAHTA.y0, PEN = [TAHTA.x0, TAHTA.y0, TAHTA.x1, TAHTA.y1];
 
@@ -48,7 +49,7 @@ function cizikler(r, rt, R) {
 
 /** Eski dersler. Metinler yazı motorunun harfleriyle; geometri burada. */
 function dersler(b, dil) {
-  const D = (metin, x, y, boy, tohum, kal, kat = 0.8) => ({ v: b.yazi.diz(dil === 'en' ? DERS_EN[metin] ?? metin : metin, { x, y, boy, sure: 1, tohum, titreme: 1.25, egim: 0.05 + (tohum % 5) * 0.03 }).vurus, kal, kat });
+  const D = (metin, x, y, boy, tohum, kal, kat = 0.8) => ({ v: b.yazi.diz(dil === 'en' ? DERS_EN[metin] ?? metin : dil === 'zhcn' ? DERS_ZH[metin] ?? metin : metin, { x, y, boy, sure: 1, tohum: tohum + (dil === 'zhcn' ? 1000 : 0), titreme: 1.25, egim: 0.05 + (tohum % 5) * 0.03 }).vurus, kal, kat });
   const C = (noktalar, kal, kat = 0.8) => { const x = [], y = []; for (let i = 0; i < noktalar.length - 1; i++) { const [a, c] = [noktalar[i], noktalar[i + 1]], n = Math.max(2, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 0.02)); for (let j = i ? 1 : 0; j <= n; j++) { x.push(a[0] + (c[0] - a[0]) * j / n); y.push(a[1] + (c[1] - a[1]) * j / n); } } return { v: [{ x: Float32Array.from(x), y: Float32Array.from(y), p: new Float32Array(x.length).fill(0.85), t: Float32Array.from(x, (_, i) => i / x.length) }], kal, kat }; };
   const O = (cx, cy, r, kal, a0 = 0.3, tur = 6.5) => { const p = []; for (let i = 0; i <= 60; i++) { const a = a0 + tur * i / 60, q = r * (1 + 0.012 * Math.sin(a * 2 + 1) + 0.0006 * i); p.push([cx + q * Math.cos(a), cy + q * Math.sin(a)]); } return C(p, kal); };
   const carpi = (x, y, b2, kal) => [C([[x, y + b2 * 0.12], [x + b2 * 0.62, y + b2 * 0.78]], kal), C([[x + b2 * 0.02, y + b2 * 0.80], [x + b2 * 0.60, y + b2 * 0.10]], kal)];
@@ -69,9 +70,9 @@ export function yuzeyYap(b, px, py) {
       else if (t < 0.84) { const x = PEN[0] + R() * W, y0 = PEN[1] + g(0.45, 0.97) * H, y1 = PEN[1] + g(-0.02, 0.35) * H, e = g(-0.16, 0.16); for (let j = 0; j <= 30; j++) { const u = j / 30; yol.push([x + e * u * u + 0.012 * Math.sin(u * 5 + i), y0 + (y1 - y0) * u]); } }
       else { const y = PEN[1] + g(0.04, 0.96) * H, x0 = PEN[0] + g(0, 0.75) * W, l = g(0.5, 1.4), e = g(-0.10, 0.10); for (let j = 0; j <= 36; j++) { const u = j / 36; yol.push([x0 + l * u, y + e * u + 0.03 * Math.sin(u * 3.1)]); } }
       S.serit(yol, yari, { guc: guc * g(0.85, 1), yuk: yuk * g(0.5, 1.5), tohum: g(0, 100) }); } S.ciz(r, ta); };
-  const esas = dersler(b, 'tr'), ders = DIL === 'en' ? dersler(b, 'en') : esas, R2 = b.yazi.rastgele(4712), V = new Vuruslar();   // İngilizcede yalnız silik yazılar değişir: silgi izleri ve çizikler aynı kalsın diye ortak rastgele dizi Türkçedeki kadar ilerletilir
+  const esas = dersler(b, 'tr'), ders = DIL === 'en' ? dersler(b, 'en') : DIL === 'zhcn' ? dersler(b, 'zhcn') : esas, R2 = b.yazi.rastgele(4712), V = new Vuruslar();   // İngilizcede yalnız silik yazılar değişir: silgi izleri ve çizikler aynı kalsın diye ortak rastgele dizi Türkçedeki kadar ilerletilir
   V.m.blendEquation = THREE.MaxEquation;
-  const yaz = (liste, dx, dy, tr) => { V.bosalt(); let t = 0; for (const { v, kal, kat } of liste) for (const q of v) { V.vurus(q, { kal, T0: t++, tohum: DIL === 'en' ? R2() * 50 : g(0, 50), kat, dx, dy }); } if (DIL === 'en') for (const o of tr) for (const _ of o.v) R(); V.ciz(r, ta, kam, PEN, tek, -1, 1e9, [0.95, 0, 0.5, 0]); };
+  const yaz = (liste, dx, dy, tr) => { V.bosalt(); let t = 0; for (const { v, kal, kat } of liste) for (const q of v) { V.vurus(q, { kal, T0: t++, tohum: DIL === 'en' ? R2() * 50 : DIL === 'zhcn' ? R2() * 50 : g(0, 50), kat, dx, dy }); } if (DIL !== 'tr') for (const o of tr) for (const _ of o.v) R(); V.ciz(r, ta, kam, PEN, tek, -1, 1e9, [0.95, 0, 0.5, 0]); };
   const bulan = i => { const l = ders[i], tr = esas[i]; yaz(l, 0, 0, tr); for (let i = 0; i < 4; i++) { const a = g(0, 6.283), q = g(0.004, 0.022); yaz(l.map(o => ({ ...o, kat: o.kat * 0.30, kal: o.kal * 1.5 })), q * Math.cos(a), q * Math.sin(a), tr); } };   // yazı, silgiyle ezilip kayan kopyalarıyla
   tur(110, 0.90, 0.090); bulan(0); tur(90, 0.90, 0.085); bulan(1); tur(90, 0.88, 0.085); bulan(2); tur(100, 0.86, 0.080); tur(34, 0.86, 0.085, () => R() * 0.7);
   cizikler(r, ta, R);

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import * as G from '../../cekirdek/glsl.js';
 import { DIL, dilde } from '../../cekirdek/dil.js';
 import { TEKERLEME_EN, TEKERLEME_YARI_EN } from '../../cekirdek/ingilizce.js';
-export const TEKERLEME = dilde('Evvel zaman içinde, kalbur saman içinde, develer tellal iken, pireler berber iken, ben anamın beşiğini tıngır mıngır sallar iken, az gittik uz gittik, dere tepe düz gittik, altı ay bir güz gittik, dönüp arkamıza baktık ki bir arpa boyu yol gitmişiz.', TEKERLEME_EN), YARI = dilde(5, TEKERLEME_YARI_EN);
+import { TEKERLEME_ZH, TEKERLEME_YARI_ZH } from '../../cekirdek/cince.js';
+export const TEKERLEME = dilde('Evvel zaman içinde, kalbur saman içinde, develer tellal iken, pireler berber iken, ben anamın beşiğini tıngır mıngır sallar iken, az gittik uz gittik, dere tepe düz gittik, altı ay bir güz gittik, dönüp arkamıza baktık ki bir arpa boyu yol gitmişiz.', TEKERLEME_EN, TEKERLEME_ZH), YARI = dilde(5, TEKERLEME_YARI_EN, TEKERLEME_YARI_ZH);
 export const ALT = 0.86, UST = 2.02, GEC = 8;                 // satır payı (x-yüksekliği birimi): tabandan aşağı, yukarı; gecikme aralığı
 const EN = 8192;
 
@@ -27,7 +28,7 @@ function duzelt(vurus) {
 
 /** b.yazi ile sayfayı basar. Dönen: { doku, satir: [{ v0, v1, per, iri }], iri: [..], orta: [..] } (per: turun boyu, x-yüksekliği) */
 export function sayfaBas(b, { ortaSayi = 18, iriSayi = 4 } = {}) {
-  const R = b.yazi.rastgele(90210), satir = [], parca = TEKERLEME.split(', '), yari = [parca.slice(0, YARI).join(', ') + ',', parca.slice(YARI).join(', ')];
+  const R = b.yazi.rastgele(90210), satir = [], AYIR = DIL === 'zhcn' ? '，' : ', ', parca = TEKERLEME.split(AYIR), yari = [parca.slice(0, YARI).join(AYIR) + (DIL === 'zhcn' ? '，' : ','), parca.slice(YARI).join(AYIR)];
   if (DIL === 'en') { yari[0] = yari[0][0].toLowerCase() + yari[0].slice(1); yari[1] = yari[1][0].toUpperCase() + yari[1].slice(1); }   // yarım turlar kendi başına bağlanır: '... quack O, when pigs', '... a pea. It went'
   for (let i = 0; i < iriSayi; i++) satir.push({ iri: true, metin: yari[i % 2], kal: 0.108 + 0.02 * R(), tohum: 301 + i * 17, tit: 1.05 });
   for (let i = 0; i < ortaSayi; i++) satir.push({ iri: false, metin: TEKERLEME, kal: 0.118 + 0.045 * R(), tohum: 501 + i * 13, tit: 0.9 + 0.7 * R() });
