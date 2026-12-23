@@ -15,6 +15,10 @@ const SIKI = DIL === 'en' ? { It: 0.15, cm: 0.10, ' 1': 0.24 } : {};   // İngil
 const harfi = c => HARF[c] || (console.warn('harf yok:', c), HARF['-']);
 // ---- 中文：单线骨架字（zh-harfler.json），每个字占一格，不做连笔 ----
 const CJK = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+// 中文骨架的笔画比拉丁连笔密得多，同样幅度的手抖在汉字上会被放大成歪扭；
+// 这个系数只缩放中文行的手抖（1 = 与拉丁相同，0 = 完全笔直），调它即可改全片中文的抖幅。
+// 0.2 是逐帧对比 1 / 0.4 / 0.2 / 0.15 后取的值：笔画不再拧，仍保留手写起伏。
+const ZH_TITREME = 0.2;
 const cjkVar = {};
 const zhHarf = c => cjkVar[c] ||= [{ v: ZH_HARF[c] || [] }];
 /** 中文排版：汉字 0.96 em 一格，西文/数字退回拉丁手写体；不连笔。 */
@@ -54,7 +58,7 @@ function yerlestir(s, R, tit, son = {}, cesit = null) {
  * döner: { vurus:[{ x, y, p (basınç), t (sn), k (kalınlık çarpanı) : Float32Array }], sure, en, kutu, uc(t) }
  */
 export function diz(metin, { x = 0, y = 0, boy = 0.1, hizala = 'sol', sure = null, hiz = 4, egim = 0.11, titreme = 1, tohum = 1, satirAra = 2.6, enCok = Infinity, dugumVer = false, cesit = null } = {}) {
-  const tit = kis(titreme, 0, 2), R = rastgele(tohum * 7919 + metin.length), CAN = 1.8 * Math.min(tit, 1) + 0.9 * Math.max(0, tit - 1), g = s => (R() + R() + R() - 1.5) / 1.5 * s * CAN, satirlar = [], sonCesit = {};
+  const tit = kis(titreme, 0, 2) * (CJK.test(metin) ? ZH_TITREME : 1), R = rastgele(tohum * 7919 + metin.length), CAN = 1.8 * Math.min(tit, 1) + 0.9 * Math.max(0, tit - 1), g = s => (R() + R() + R() - 1.5) / 1.5 * s * CAN, satirlar = [], sonCesit = {};
   for (const parca of metin.split('\n')) {
     if (CJK.test(parca)) {   // 中文按字折行（没有空格可依）
       if (enCok === Infinity) { satirlar.push(parca); continue; }
