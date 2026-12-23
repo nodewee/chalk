@@ -5,6 +5,7 @@ import { HARF, BAGLANIR } from './harfler.js';
 import { rastgele, oku, egri, ornekle, yan, ara, RD, nrm, kis } from './egri.js';
 import * as G from '../cekirdek/glsl.js';
 import { DIL, dilde } from '../cekirdek/dil.js';
+import ZH_HARF from './zh-harfler.json';
 export { rastgele };
 
 const ARA = 0.46, ARA_BAG = 0.52, ARA_KELIME = dilde(1.0, 1.24), EN_AZ = 0.21;          // optik boşluk hedefleri (x-yüksekliği)
@@ -12,6 +13,25 @@ const BAG = { d: 0.62, e: 0.64, u: 0.42 };                                   // 
 const IS = Object.fromEntries(['A', 'B', 'L', 'yon', 'hz', 'T'].map(a => [a, new Float64Array(4096)])), SECILEN = new Int32Array(65536);   // ortak iş tamponları
 const SIKI = DIL === 'en' ? { It: 0.15, cm: 0.10, ' 1': 0.24 } : {};   // İngilizcede ikili düzeltmeler (x-yüksekliği)
 const harfi = c => HARF[c] || (console.warn('harf yok:', c), HARF['-']);
+// ---- 中文：单线骨架字（zh-harfler.json），每个字占一格，不做连笔 ----
+const CJK = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+const cjkVar = {};
+const zhHarf = c => cjkVar[c] ||= [{ v: ZH_HARF[c] || [] }];
+/** 中文排版：汉字 0.96 em 一格，西文/数字退回拉丁手写体；不连笔。 */
+function yerlestirZh(s, R, tit) {
+  const o = []; let x = 0;
+  [...s].forEach((c, i) => {
+    if (c === ' ') { x += 0.40; return; }
+    if (!ZH_HARF[c] && !CJK.test(c)) {
+      const L = HARF[c]; if (!L) { console.warn('harf yok:', c); x += 0.5; return; }
+      const h = L[0]; o.push({ c, h, x, sol: false, sag: false, bas: true, bit: true }); x += Math.max(0.22, yan(h).x1) + 0.10; return;
+    }
+    if (!ZH_HARF[c]) console.warn('汉字缺笔画:', c);
+    const h = zhHarf(c)[0]; o.push({ c, h, x, sol: false, sag: false, bas: true, bit: true }); x += ZH_HARF[c] ? 0.96 : 0.5;
+  });
+  o.en = o.length ? o[o.length - 1].x + Math.max(0.08, yan(o[o.length - 1].h).x1) : 0;
+  return o;
+}
 
 /** Bir satırı harf seçimi + bağ + optik aralıkla yerleştirir: [{ c, h (harf çeşidi), x, sol/sag (bağlı mı), bas/bit (kelime başı/sonu) }], .en */
 function yerlestir(s, R, tit, son = {}, cesit = null) {
@@ -35,8 +55,13 @@ function yerlestir(s, R, tit, son = {}, cesit = null) {
  */
 export function diz(metin, { x = 0, y = 0, boy = 0.1, hizala = 'sol', sure = null, hiz = 4, egim = 0.11, titreme = 1, tohum = 1, satirAra = 2.6, enCok = Infinity, dugumVer = false, cesit = null } = {}) {
   const tit = kis(titreme, 0, 2), R = rastgele(tohum * 7919 + metin.length), CAN = 1.8 * Math.min(tit, 1) + 0.9 * Math.max(0, tit - 1), g = s => (R() + R() + R() - 1.5) / 1.5 * s * CAN, satirlar = [], sonCesit = {};
-  for (const parca of metin.split('\n')) { let s = ''; for (const k of parca.split(' ')) { const d = s ? s + ' ' + k : k; if (s && yerlestir(d, rastgele(1), 0).en * boy > enCok) { satirlar.push(s); s = k; } else s = d; } satirlar.push(s); }
-  const dizi = satirlar.map(s => yerlestir(s, R, tit, sonCesit, cesit)), kayma = dizi.map(h => hizala === 'orta' ? -h.en / 2 : hizala === 'sag' ? -h.en : 0);
+  for (const parca of metin.split('\n')) {
+    if (CJK.test(parca)) {   // 中文按字折行（没有空格可依）
+      if (enCok === Infinity) { satirlar.push(parca); continue; }
+      let s = ''; for (const c of parca) { if (s && yerlestirZh(s + c, rastgele(1), 0).en * boy > enCok) { satirlar.push(s); s = c; } else s += c; } satirlar.push(s);
+    } else { let s = ''; for (const k of parca.split(' ')) { const d = s ? s + ' ' + k : k; if (s && yerlestir(d, rastgele(1), 0).en * boy > enCok) { satirlar.push(s); s = k; } else s = d; } satirlar.push(s); }
+  }
+  const dizi = satirlar.map(s => CJK.test(s) ? yerlestirZh(s, R, tit) : yerlestir(s, R, tit, sonCesit, cesit)), kayma = dizi.map(h => hizala === 'orta' ? -h.en / 2 : hizala === 'sag' ? -h.en : 0);
   // satırlar sıkışıksa üst satırın kuyruğu alttakinin uzun harfine binmesin: usta el alt satırı biraz kaydırır
   if (satirAra < 2.7) for (let si = 1; si < dizi.length; si++) {
     const uc = (h, k, a, b, dy) => h.flatMap(q => { const v = yan(q.h), o = []; for (let i = a; i < b; i++) if (v.sag[i] > -8) { const y0 = -0.75 + i * 0.1; const il = q.sol && q.h.b === 'u' && y0 > 1.1 ? 0.24 : 0; o.push([q.x + k + v.sol[i] + y0 * egim, q.x + k + v.sag[i] + il + y0 * egim, y0 + dy]); } return o; });
